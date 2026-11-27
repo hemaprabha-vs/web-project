@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Atlas — an interactive world travel guide with destination search, filters, trip planner and travel tips.">
+<title>Roam Routes | World Travel Guide</title>
+<style>
+:root{--ink:#172a35;--muted:#62737b;--paper:#f7f7f2;--white:#fff;--green:#236b58;--lime:#d8f078;--line:#e2e7e2;--shadow:0 18px 50px #172a3512;--radius:22px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55}
+button,input,select,textarea{font:inherit}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{width:min(1160px,calc(100% - 40px));margin:auto}
+/* Header + nav (mobile menu is a checkbox, no JS) */
+.topbar{position:sticky;top:0;z-index:30;background:#f7f7f2ef;backdrop-filter:blur(14px);border-bottom:1px solid #e2e7e2}
+.nav{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:22px}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:850;letter-spacing:-.04em}
+.brand-mark{display:grid;place-items:center;width:37px;height:37px;background:var(--green);color:white;border-radius:12px;font-size:1.2rem}
+.navlinks{display:flex;gap:25px;align-items:center;font-size:.93rem;color:#45565d}
+.navlinks a:hover{color:var(--green)}
+.nav-cta,.btn{border:0;border-radius:999px;padding:12px 18px;background:var(--green);color:white;font-weight:750;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .2s,background .2s}
+.nav-cta:hover,.btn:hover{transform:translateY(-2px);background:#174f41}
+.menu-toggle{display:none;border:1px solid var(--line);background:white;border-radius:12px;padding:9px 12px;cursor:pointer}
+#menu:focus-visible+.menu-toggle{outline:2px solid var(--green)}
+/* Hero */
+.hero{padding:38px 0 58px}
+.hero-panel{position:relative;overflow:hidden;min-height:490px;border-radius:30px;background:linear-gradient(90deg,#0d2525e8 0%,#0d2525a8 45%,#0d25252a 100%),url('https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=2000&q=85') center/cover;display:flex;align-items:center;color:white;padding:clamp(28px,6vw,76px)}
+.hero-content{max-width:650px;position:relative;z-index:1}
+.eyebrow{font-size:.76rem;text-transform:uppercase;letter-spacing:.18em;font-weight:850;color:var(--lime)}
+h1{font-size:clamp(2.8rem,6.4vw,5.5rem);line-height:.99;letter-spacing:-.065em;margin:17px 0 20px;max-width:700px}
+h1 em{font-family:Georgia,serif;font-weight:500}
+.hero p{font-size:1.08rem;color:#e5eeea;max-width:520px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:27px}
+.btn-light{background:white;color:var(--ink)}
+.btn-light:hover{background:#edf1e9}
+.hero-stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:42px}
+.stat strong{display:block;font-size:1.3rem}
+.stat span{font-size:.82rem;color:#d4e0da}
+/* Sections */
+.section{padding:48px 0 65px}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:22px;margin-bottom:25px}
+.kicker{font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:var(--green);font-weight:850}
+.section h2{font-size:clamp(2rem,4vw,3.2rem);line-height:1.05;letter-spacing:-.055em;margin:8px 0 0}
+.section-head p{max-width:430px;color:var(--muted);margin:0}
+/* Search + filters */
+.search-panel{background:white;border:1px solid var(--line);border-radius:20px;padding:15px;display:grid;grid-template-columns:minmax(180px,1.5fr) repeat(3,minmax(130px,.8fr));gap:10px;box-shadow:var(--shadow);margin-bottom:22px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:.73rem;color:var(--muted);font-weight:750}
+.field input,.field select,.planner-field input,.planner-field select,.planner-field textarea{min-width:0;width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fbfcf9;color:var(--ink);outline:none}
+.field input:focus,.field select:focus,.planner-field input:focus,.planner-field select:focus,.planner-field textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #236b581c}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:8px 13px;color:#506068;font-size:.86rem;cursor:pointer}
+.chips .sr:checked+.chip,.chip:hover{background:var(--green);color:white;border-color:var(--green)}
+.chips .sr:focus-visible+.chip{outline:2px solid var(--green);outline-offset:2px}
+/* Results: the counter counts only the cards that are still visible */
+.results{display:flex;flex-direction:column;counter-reset:vis}
+.results-line{order:-1;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);font-size:.9rem;margin-bottom:15px}
+.count::after{content:"Showing " counter(vis) " of 12 destinations"}
+.results-line select{border:1px solid var(--line);background:white;border-radius:9px;padding:7px}
+.destination-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px;align-items:start}
+.card{counter-increment:vis;order:var(--o);background:white;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:0 5px 20px #172a3508;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.card[hidden]{display:none}
+/* ---- Filtering with CSS only ---- */
+.explore:has(#regionFilter [value="Asia"]:checked) .card:not([data-region="Asia"]),
+.explore:has(#regionFilter [value="Europe"]:checked) .card:not([data-region="Europe"]),
+.explore:has(#regionFilter [value="Africa"]:checked) .card:not([data-region="Africa"]),
+.explore:has(#regionFilter [value="North America"]:checked) .card:not([data-region="North America"]),
+.explore:has(#regionFilter [value="South America"]:checked) .card:not([data-region="South America"]),
+.explore:has(#regionFilter [value="Oceania"]:checked) .card:not([data-region="Oceania"]),
+.explore:has(#budgetFilter [value="Budget"]:checked) .card:not([data-budget="Budget"]),
+.explore:has(#budgetFilter [value="Mid-range"]:checked) .card:not([data-budget="Mid-range"]),
+.explore:has(#budgetFilter [value="Premium"]:checked) .card:not([data-budget="Premium"]),
+.explore:has(#typeFilter [value="Culture"]:checked) .card:not([data-type="Culture"]),
+.explore:has(#typeFilter [value="Nature"]:checked) .card:not([data-type="Nature"]),
+.explore:has(#typeFilter [value="Beach"]:checked) .card:not([data-type="Beach"]),
+.explore:has(#typeFilter [value="Adventure"]:checked) .card:not([data-type="Adventure"]),
+.explore:has(#typeFilter [value="City"]:checked) .card:not([data-type="City"]),
+.explore:has(#q-saved:checked) .card:not(:has(.save:checked)),
+.explore:has(#q-budget:checked) .card:not([data-budget="Budget"]),
+.explore:has(#q-nature:checked) .card:not([data-type="Nature"]),
+.explore:has(#q-beach:checked) .card:not([data-type="Beach"]){display:none}
+/* ---- Sorting with CSS only ---- */
+.explore:has(#sortFilter [value="name"]:checked) .card{order:var(--n)}
+.explore:has(#sortFilter [value="budget"]:checked) .card{order:var(--c)}
+/* Card */
+.card-image{height:220px;position:relative;background:linear-gradient(135deg,#b6d4c2,#e5d6b8);overflow:hidden}
+.card-image img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.card:hover .card-image img{transform:scale(1.04)}
+.region-tag{position:absolute;top:14px;left:14px;background:#ffffffed;padding:6px 10px;border-radius:999px;font-size:.72rem;font-weight:800}
+.save-btn{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;background:#ffffffed;font-size:1.05rem;display:grid;place-items:center;cursor:pointer}
+.save-btn::before{content:"♡"}
+.save:checked+.save-btn{background:var(--lime)}
+.save:checked+.save-btn::before{content:"♥"}
+.save:focus-visible+.save-btn{outline:2px solid var(--green)}
+.card-body{padding:19px;display:flex;flex-direction:column;flex:1}
+.card-title-row{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.card-title-row h3{font-size:1.32rem;letter-spacing:-.035em;margin:0}
+.country{font-size:.84rem;color:var(--muted);margin-top:2px}
+.rating{white-space:nowrap;font-size:.85rem;font-weight:800}
+.card-desc{color:var(--muted);font-size:.9rem;margin:14px 0 17px;flex:1}
+.card-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:17px}
+.meta-pill{background:#f1f5ed;border-radius:8px;padding:6px 8px;font-size:.75rem;color:#455c50}
+.card-actions{display:flex;flex-wrap:wrap;gap:8px}
+.card-actions .btn{flex:1 1 40%}
+/* Details panel: native <details>, no JS */
+details{flex:1 1 40%}
+details[open]{flex-basis:100%}
+summary{list-style:none;text-align:center;background:white;color:var(--green);border:1px solid #b7d0c4;border-radius:999px;padding:11px 12px;font-weight:750;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:#edf5ee}
+details[open] summary{margin-bottom:14px}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.detail-item{background:#f5f7f1;padding:11px;border-radius:12px}
+.detail-item.full{grid-column:1/-1}
+.detail-item strong{display:block;font-size:.72rem;color:var(--green);margin-bottom:3px}
+.detail-item span{font-size:.86rem}
+details h4{margin:16px 0 6px}
+details ul{margin:0;padding-left:20px;color:var(--muted);font-size:.88rem}
+details li{margin:4px 0}
+details p{margin:0 0 4px;color:var(--muted);font-size:.88rem}
+details .fine{font-size:.74rem;margin-top:10px}
+/* Inspiration + tips */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:stretch}
+.feature-card{border-radius:26px;overflow:hidden;min-height:330px;position:relative;color:white;background:#1b3c39}
+.feature-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.72}
+.feature-card:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0c2424e8,transparent 78%)}
+.feature-copy{position:absolute;z-index:1;bottom:25px;left:25px;right:25px}
+.feature-copy h3{font-size:1.7rem;line-height:1.1;margin:8px 0}
+.feature-copy p{color:#e1eae4;max-width:440px;margin:0 0 15px}
+.tips-panel{background:#eaf0e5;border-radius:26px;padding:clamp(24px,4vw,40px)}
+.tips-panel h3{font-size:1.8rem;letter-spacing:-.04em;margin:0 0 18px}
+.tip-list{display:grid;gap:16px}
+.tip{display:grid;grid-template-columns:43px 1fr;gap:13px;align-items:start}
+.tip-icon{display:grid;place-items:center;width:43px;height:43px;border-radius:14px;background:white;font-size:1.2rem}
+.tip h4{margin:0 0 3px}
+.tip p{margin:0;color:#596b61;font-size:.9rem}
+/* Planner */
+.planner-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,.72fr);gap:22px;align-items:start}
+.planner-box,.itinerary-box{background:white;border:1px solid var(--line);border-radius:24px;padding:clamp(20px,3vw,30px);box-shadow:0 5px 20px #172a3507}
+.planner-box h3,.itinerary-box h3{margin:0 0 5px;font-size:1.35rem;letter-spacing:-.035em}
+.subtext{color:var(--muted);font-size:.9rem;margin:0 0 22px}
+.planner-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.planner-field{display:flex;flex-direction:column;gap:6px}
+.planner-field label{font-size:.8rem;font-weight:750;color:#4d6065}
+.planner-field.full{grid-column:1/-1}
+.planner-field textarea{min-height:90px;resize:vertical}
+.planner-form .btn{grid-column:1/-1}
+.itinerary-empty{padding:25px 16px;background:#f7f8f3;border-radius:16px;text-align:center;color:var(--muted);font-size:.9rem}
+.itinerary-empty .big{font-size:2rem;display:block;margin-bottom:8px}
+.itinerary-top{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.btn-outline{background:white;color:var(--green);border:1px solid #b7d0c4;border-radius:999px;font-weight:750;font-size:.8rem;padding:7px 10px}
+.btn-outline:hover{background:#edf5ee}
+.itinerary-summary{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:17px 0}
+.summary-cell{padding:12px;background:#f4f6ef;border-radius:13px}
+.summary-cell span{display:block;font-size:.73rem;color:var(--muted)}
+.summary-cell strong{font-size:.95rem}
+.itinerary-days{display:grid;gap:10px}
+.day{border:1px solid var(--line);border-radius:14px;padding:14px}
+.day strong{display:block;margin-bottom:4px}
+.day p{margin:0;color:var(--muted);font-size:.87rem}
+.planner-note{font-size:.78rem;color:var(--muted);margin:14px 0 0}
+/* About + footer */
+.about-band{background:var(--green);color:white;padding:46px 0}
+.about-content{display:flex;justify-content:space-between;align-items:center;gap:30px}
+.about-content h2{font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.1;letter-spacing:-.05em;max-width:540px;margin:8px 0}
+.about-content p{max-width:520px;color:#dce9e1}
+.about-content .btn{background:var(--lime);color:var(--ink);white-space:nowrap}
+.footer{padding:30px 0}
+.footer-inner{display:flex;justify-content:space-between;gap:18px;align-items:center;color:var(--muted);font-size:.84rem}
+.footer-links{display:flex;gap:17px;flex-wrap:wrap}
+@media(max-width:900px){
+ .search-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .destination-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .planner-layout{grid-template-columns:1fr}
+ .about-content{align-items:flex-start;flex-direction:column}
+ .about-content .btn{white-space:normal}
+}
+@media(max-width:650px){
+ .wrap{width:min(100% - 28px,1160px)}
+ .nav{min-height:66px}
+ .menu-toggle{display:block}
+ .nav-cta{display:none}
+ .navlinks{display:none;position:absolute;top:65px;left:14px;right:14px;background:white;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);flex-direction:column;align-items:stretch;gap:0}
+ #menu:checked~.navlinks{display:flex}
+ .navlinks a{padding:12px 8px}
+ .hero{padding:20px 0 38px}
+ .hero-panel{min-height:540px;border-radius:22px;padding:27px 23px;background-position:58% center}
+ .hero-stats{gap:18px;margin-top:30px}
+ .section{padding:35px 0 46px}
+ .section-head{align-items:flex-start;flex-direction:column}
+ .section-head p{margin-top:4px}
+ .search-panel{padding:12px}
+ .search-panel .field:first-child{grid-column:1/-1}
+ .destination-grid{grid-template-columns:1fr}
+ .card-image{height:230px}
+ .split{grid-template-columns:1fr}
+ .feature-card{min-height:300px}
+ .planner-form{grid-template-columns:1fr}
+ .planner-field.full,.planner-form .btn{grid-column:1}
+ .footer-inner{align-items:flex-start;flex-direction:column}
+ .results-line{align-items:flex-start;flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
+@media print{
+ .topbar,.hero,.search-panel,.chips,.about-band,.footer,.planner-box,.section:not(#planner),.itinerary-top .btn-outline,.planner-note{display:none!important}
+ body{background:white}.wrap{width:100%}#planner{padding:0!important}.planner-layout{display:block}
+ .itinerary-box{border:0;box-shadow:none;padding:0}.itinerary-box h3{font-size:22px}
+ .day,.summary-cell{break-inside:avoid}.itinerary-days{gap:8px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap nav">
+    <a class="brand" href="#home" aria-label="Roam Routes home"><span class="brand-mark">✦</span> roam routes<span style="color:var(--green)">.</span></a>
+    <input type="checkbox" id="menu" class="sr">
+    <label class="menu-toggle" for="menu">☰ Menu</label>
+    <nav class="navlinks" aria-label="Main navigation">
+      <a href="#destinations">Destinations</a><a href="#inspiration">Inspiration</a><a href="#tips">Travel tips</a><a href="#planner">Trip planner</a>
+    </nav>
+    <a class="nav-cta" href="#planner">Plan a trip <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main>
+<section class="hero" id="home">
+  <div class="wrap">
+    <div class="hero-panel">
+      <div class="hero-content">
+        <div class="eyebrow">✦ Your next chapter starts here</div>
+        <h1>The world is wide.<br><em>Go find your place.</em></h1>
+        <p>A thoughtful travel guide for curious people. Find your next destination, discover local highlights, and turn daydreams into a plan.</p>
+        <div class="hero-actions"><a class="btn" href="#destinations">Explore destinations <span>↓</span></a><a class="btn btn-light" href="#planner">Build my itinerary <span>↗</span></a></div>
+        <div class="hero-stats"><div class="stat"><strong>12</strong><span>curated destinations</span></div><div class="stat"><strong>6</strong><span>regions to explore</span></div><div class="stat"><strong>1</strong><span>world of possibility</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section explore" id="destinations">
+  <div class="wrap">
+    <div class="section-head"><div><div class="kicker">The destination edit</div><h2>Where to next?</h2></div><p>From slow coastal mornings to electric city nights, find a place that matches your travel mood.</p></div>
+    <div class="search-panel" role="search">
+      <div class="field"><label for="searchInput">Search destinations</label><input id="searchInput" type="search" placeholder="Try “Kyoto” or “beach”"></div>
+      <div class="field"><label for="regionFilter">Region</label><select id="regionFilter"><option value="all">All regions</option><option value="Asia">Asia</option><option value="Europe">Europe</option><option value="Africa">Africa</option><option value="North America">North America</option><option value="South America">South America</option><option value="Oceania">Oceania</option></select></div>
+      <div class="field"><label for="budgetFilter">Budget guide</label><select id="budgetFilter"><option value="all">Any budget</option><option value="Budget">Budget-friendly</option><option value="Mid-range">Mid-range</option><option value="Premium">Premium</option></select></div>
+      <div class="field"><label for="typeFilter">Travel style</label><select id="typeFilter"><option value="all">All styles</option><option value="Culture">Culture</option><option value="Nature">Nature</option><option value="Beach">Beach</option><option value="Adventure">Adventure</option><option value="City">City</option></select></div>
+    </div>
+    <div class="chips" aria-label="Quick filters">
+      <input class="sr" type="radio" name="quick" id="q-all" checked><label class="chip" for="q-all">All places</label>
+      <input class="sr" type="radio" name="quick" id="q-saved"><label class="chip" for="q-saved">♥ Saved</label>
+      <input class="sr" type="radio" name="quick" id="q-budget"><label class="chip" for="q-budget">Budget picks</label>
+      <input class="sr" type="radio" name="quick" id="q-nature"><label class="chip" for="q-nature">Nature escapes</label>
+      <input class="sr" type="radio" name="quick" id="q-beach"><label class="chip" for="q-beach">Beach breaks</label>
+    </div>
+    <div class="results">
+      <div class="destination-grid">
+        <article class="card" id="kyoto" data-region="Asia" data-type="Culture" data-budget="Mid-range" data-cost="115" style="--o:1;--n:6;--c:115">
+          <div class="card-image"><img src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=80" alt="Kyoto travel scenery" loading="lazy"><span class="region-tag">Asia</span><input class="save sr" type="checkbox" id="s-kyoto"><label class="save-btn" for="s-kyoto" title="Save destination"><span class="sr">Save Kyoto</span></label></div>
+          <div class="card-body">
+            <div class="card-title-row"><div><h3>Kyoto</h3><div class="country">Japan</div></div><div class="rating">★ 4.9</div></div>
+            <p class="card-desc">A beautiful blend of quiet gardens, wooden streets, shrines, and a celebrated food culture.</p>
+            <div class="card-meta"><span class="meta-pill">◷ 3–4 days</span><span class="meta-pill">Mid-range</span><span class="meta-pi
